@@ -114,10 +114,13 @@ public class SettingsItem extends BukkitSettings {
 
     public void set(@NotNull ItemStack item) {
         // Set vanilla tags
-        XItemStack.serialize(item, this);
+        XItemStack.serializer()
+                .fromItem(item)
+                .toConfig(this)
+                .serialize();
         // Subtract custom tags
         final Map<String, Object> map = subtractCustom(TagCompound.getValue(new RtagItem(item).getTag()),
-                TagCompound.getValue(new RtagItem(XItemStack.deserialize(this)).getTag()));
+                TagCompound.getValue(new RtagItem(XItemStack.deserializer().modifyItem(XMaterial.BARRIER.parseItem()).fromConfig(this).deserialize()).getTag()));
         setNbt(map);
     }
 
@@ -169,7 +172,7 @@ public class SettingsItem extends BukkitSettings {
         }
         ItemStack item = getProvidedItem();
         if (item == null) {
-            item = new ItemStack(XMaterial.STONE.parseMaterial());
+            item = XMaterial.STONE.parseItem();
         }
 
         final String matStr = this.getString("material");
@@ -178,11 +181,15 @@ public class SettingsItem extends BukkitSettings {
             if (materialOpt.isEmpty()) {
                 PixelBuy.log(2, "Cannot find the material: " + matStr);
                 set("material", null);
-                item = new ItemStack(XMaterial.STONE.parseMaterial());
+                item = XMaterial.STONE.parseItem();
             }
         }
 
-        XItemStack.edit(item, this, MStrings::color, null);
+        item = XItemStack.deserializer()
+                .modifyItem(item)
+                .fromConfig(this)
+                .withTranslator(MStrings::color)
+                .deserialize();
 
         final BukkitSettings append = getConfigurationSection(settings -> settings.getIgnoreCase("append"));
         if (item.hasItemMeta() && append != null) {
