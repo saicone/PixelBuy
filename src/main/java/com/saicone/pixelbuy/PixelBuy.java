@@ -11,7 +11,7 @@ import com.saicone.pixelbuy.core.store.PixelStore;
 import com.saicone.pixelbuy.module.hook.Placeholders;
 import com.saicone.pixelbuy.module.hook.PlayerProvider;
 import com.saicone.pixelbuy.module.settings.SettingsFile;
-import com.saicone.pixelbuy.util.OptionalType;
+import com.saicone.types.Types;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -23,17 +23,44 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 
 @Dependencies(value = {
-        @Dependency("com.github.cryptomorin:XSeries:13.7.1"),
-        @Dependency("com.saicone:nbt:1.0.4"),
-        @Dependency("com.google.guava:guava:33.7.1-jre")
+        // delivery4j
+        @Dependency("libs.delivery4j.api"),
+        @Dependency("libs.delivery4j.broker.rabbitmq"),
+        @Dependency("libs.delivery4j.broker.redis.jedis"),
+        @Dependency("libs.delivery4j.broker.sql.hikari"),
+        // gama
+        @Dependency("libs.nbt.gama"),
+        // nbt
+        @Dependency("libs.nbt.api"),
+        // settings
+        @Dependency("libs.settings.api"),
+        @Dependency("libs.settings.gson"),
+        @Dependency("libs.settings.hocon"),
+        @Dependency("libs.settings.toml"),
+        @Dependency(value = "libs.settings.yaml", transitive = false),
+        // xseries
+        @Dependency("libs.xseries"),
 }, relocations = {
-        "com.cryptomorin.xseries", "{package}.libs.xseries",
-        "com.saicone.nbt", "{package}.libs.nbt",
-        "com.google.common", "{package}.libs.guava",
-        // drivers
-        "org.mariadb.jdbc", "{package}.libs.mariadb",
-        "org.postgresql", "{package}.libs.postgresql",
-        "org.h2", "{package}.libs.h2",
+        // delivery4j
+        "com{}saicone{}delivery4j", "{package}.libs.delivery4j",
+        "com{}zaxxer{}hikari", "{package}.libs.hikari",
+        "redis{}clients{}jedis", "{package}.libs.jedis",
+        "com{}rabbitmq", "{package}.libs.rabbitmq",
+        // gama
+        "com{}saicone{}nbt", "{package}.libs.gama",
+        // gson
+        "com{}google{}gson", "{package}.libs.gson",
+        // nbt
+        "com{}saicone{}nbt", "{package}.libs.nbt",
+        // settings
+        "com{}saicone{}types", "{package}.libs.types",
+        "com{}saicone{}settings", "{package}.libs.settings",
+        // xseries
+        "com{}cryptomorin{}xseries", "{package}.libs.xseries",
+        // sql drivers
+        "org{}mariadb{}jdbc", "{package}.libs.mariadb",
+        "org{}postgresql", "{package}.libs.postgresql",
+        "org{}h2", "{package}.libs.h2",
 })
 public final class PixelBuy extends JavaPlugin implements Executor {
 
@@ -73,7 +100,7 @@ public final class PixelBuy extends JavaPlugin implements Executor {
     public PixelBuy() {
         final Ezlib ezlib = new Ezlib();
         ezlib.init();
-        ezlib.dependency("com.google.code.gson:gson:2.14.0")
+        ezlib.dependency("libs.gson.api")
              .relocations(Map.of("com{}google{}gson".replace("{}", "."), "com.saicone.pixelbuy.libs.gson"))
              .parent(true)
              .load();
@@ -156,9 +183,9 @@ public final class PixelBuy extends JavaPlugin implements Executor {
     }
 
     public void onReloadSettings() {
-        PlayerProvider.compute(settings.getIgnoreCase("plugin", "playerprovider").asString("AUTO"));
-        if (settings.getIgnoreCase("placeholder", "register").asBoolean(true)) {
-            placeholderNames = Placeholders.register(this, settings.getIgnoreCase("placeholder", "names").asList(OptionalType::asString), (player, params) -> {
+        PlayerProvider.compute(settings.getIgnoreCase("plugin", "playerprovider").asStringOrElse("AUTO"));
+        if (settings.getIgnoreCase("placeholder", "register").asBooleanOrElse(true)) {
+            placeholderNames = Placeholders.register(this, settings.getIgnoreCase("placeholder", "names").asList(Types.STRING), (player, params) -> {
                 params = params.toLowerCase();
                 if (params.startsWith("top")) {
                     if (params.length() == 3) {

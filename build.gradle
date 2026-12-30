@@ -9,6 +9,10 @@ plugins {
     id 'com.gradleup.shadow' version '9.6.1'
 }
 
+def catalogs = extensions.getByType(
+        VersionCatalogsExtension
+)
+
 def resolveCommitHash = {
     def githubSha = System.getenv('GITHUB_SHA')
     if (githubSha && githubSha.trim()) {
@@ -68,34 +72,38 @@ configurations.all {
 }
 
 dependencies {
-    compileOnly 'org.spigotmc:spigot-api:26.2-R0.1-SNAPSHOT'
+    compileOnly libs.spigot.api
 
+    // plugins
     compileOnly('com.nexomc:nexo:1.17.0') { transitive = false }
     compileOnly 'com.github.oraxen:oraxen:1.173.0'
     compileOnly('io.lumine:MythicLib-dist:1.7.1-SNAPSHOT') { transitive = false } // Required by MMOItems
     compileOnly('net.Indyuce:MMOItems-API:6.10.1-SNAPSHOT') { transitive = false }
     compileOnly('com.github.LoneDev6:API-ItemsAdder:3.6.3-beta-14') { transitive = false }
     compileOnly 'com.bgsoftware:WildToolsAPI:2025.2'
-    compileOnly 'me.clip:placeholderapi:2.11.7'
-    compileOnly 'net.luckperms:api:5.4'
-    compileOnly 'com.saicone.rtag:rtag:1.5.17'
-    compileOnly 'com.saicone.rtag:rtag-item:1.5.17'
+    compileOnly libs.placeholderapi
+    compileOnly libs.luckperms
 
-    // Library loader
-    implementation 'com.saicone.ezlib:ezlib:1.3.2'
-    implementation 'com.saicone.ezlib:loader:1.3.2'
-    compileOnly 'com.saicone.ezlib:annotations:1.3.2'
-    annotationProcessor 'com.saicone.ezlib:annotations:1.3.2'
+    // library loader
+    implementation libs.ezlib.loader
+    compileOnly libs.ezlib.annotations
+    annotationProcessor libs.ezlib.annotations
 
-    // Implementation
-    compileOnly 'com.github.cryptomorin:XSeries:13.7.1'
-    compileOnly 'com.saicone:nbt:1.0.4'
-    compileOnly 'com.saicone:delivery4j:1.1.6'
-    compileOnly 'com.saicone:delivery4j-broker-sql-hikari:1.1.6'
-    compileOnly 'com.saicone:delivery4j-broker-redis-jedis:1.1.6'
-    compileOnly 'com.saicone:delivery4j-broker-rabbitmq:1.1.6'
+    // libraries
+    compileOnly libs.delivery4j.api
+    compileOnly libs.delivery4j.broker.rabbitmq
+    compileOnly libs.delivery4j.broker.redis.jedis
+    compileOnly libs.delivery4j.broker.sql.hikari
+    compileOnly libs.gama.api
+    compileOnly libs.gson.api
+    implementation libs.mcgui.api
+    compileOnly libs.nbt.api
+    compileOnly libs.rtag.api
+    compileOnly libs.rtag.item
+    compileOnly libs.settings.api
+    compileOnly libs.xseries
 
-    compileOnly 'org.jetbrains:annotations:26.1.0'
+    compileOnly libs.annotations
 
     compileOnly fileTree(dir: 'libs', includes: ['*.jar'])
 }
@@ -118,24 +126,44 @@ jar {
 }
 
 shadowJar {
+    manifest {
+        attributes 'Paperweight-Mappings-Namespace': 'mojang'
+    }
     archiveClassifier.set('')
 
-    // implementation
+    // ezlib
     relocate 'com.saicone.ezlib', project.group + '.ezlib'
-    relocate 'com.cryptomorin.xseries', project.group + '.libs.xseries'
-    relocate 'com.saicone.rtag', project.group + '.libs.rtag'
+
+    // delivery4j
+    relocate 'com.saicone.delivery4j', project.group + '.libs.delivery4j'
     relocate 'com.zaxxer.hikari', project.group + '.libs.hikari'
     relocate 'redis.clients.jedis', project.group + '.libs.jedis'
     relocate 'com.rabbitmq', project.group + '.libs.rabbitmq'
-    relocate 'com.google.common', project.group + '.libs.guava'
+    // gama
+    relocate 'com.saicone.gama', project.group + '.libs.gama'
+    // gson
     relocate 'com.google.gson', project.group + '.libs.gson'
-    relocate 'com.saicone.delivery4j', project.group + '.libs.delivery4j'
+    // mcgui
+    relocate 'com.saicone.mcgui', project.group + '.libs.mcgui'
+    // nbt
     relocate 'com.saicone.nbt', project.group + '.libs.nbt'
+    // settings
+    relocate 'com.saicone.types', project.group + '.libs.types'
+    relocate 'com.saicone.settings', project.group + '.libs.settings'
+    // xseries
+    relocate 'com.cryptomorin.xseries', project.group + '.libs.xseries'
 
-    // drivers
+    // sql drivers
     relocate 'org.mariadb.jdbc', project.group + '.libs.mariadb'
     relocate 'org.postgresql', project.group + '.libs.postgresql'
     relocate 'org.h2', project.group + '.libs.h2'
+
+    // version catalog
+    def catalog = catalogs.named('libs')
+    catalog.libraryAliases.each { alias ->
+        def lib = catalog.findLibrary(alias).get().get()
+        relocate 'libs.' + alias.replace('-', '.'), "${lib.module.group}:${lib.module.name}:${lib.versionConstraint.requiredVersion}"
+    }
 
     minimize()
 }
