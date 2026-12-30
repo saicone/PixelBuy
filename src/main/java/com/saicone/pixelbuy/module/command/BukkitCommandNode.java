@@ -5,8 +5,8 @@ import com.google.common.base.Suppliers;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.saicone.pixelbuy.module.settings.BukkitSettings;
-import com.saicone.pixelbuy.util.OptionalType;
 import com.saicone.pixelbuy.util.Strings;
+import com.saicone.types.Types;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -64,9 +64,9 @@ public abstract class BukkitCommandNode implements BukkitCommandExecution {
                 }
             }
         }
-        register = settings.getIgnoreCase("commands", id, "register").asBoolean(false);
-        name = settings.getIgnoreCase("commands", id, "name").asString(id);
-        aliases = settings.getIgnoreCase("commands", id, "aliases").asList(OptionalType::asString);
+        register = settings.getIgnoreCase("commands", id, "register").asBooleanOrElse(false);
+        name = settings.getIgnoreCase("commands", id, "name").asStringOrElse(id);
+        aliases = settings.getIgnoreCase("commands", id, "aliases").asList(Types.STRING);
         permission = settings.getIgnoreCase("commands", id, "permission").asString();
         final String delay = settings.getIgnoreCase("commands", id, "delay").asString();
         if (delay != null && !delay.isBlank() && !delay.trim().startsWith("-")) {

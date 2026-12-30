@@ -40,7 +40,7 @@ public class Checkout {
     }
 
     public void onLoad() {
-        executionDelay = store.getConfig().getRegex("(?i)checkout", "(?i)execution-?delay").asLong(100L);
+        executionDelay = store.getConfig().getRegex("(?i)checkout", "(?i)execution-?delay").asLongOrElse(100L);
         append.clear();
         for (var entry : store.getItems().entrySet()) {
             if (!entry.getValue().getAppend().isEmpty()) {

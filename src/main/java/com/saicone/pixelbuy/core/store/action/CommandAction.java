@@ -3,7 +3,7 @@ package com.saicone.pixelbuy.core.store.action;
 import com.saicone.pixelbuy.PixelBuy;
 import com.saicone.pixelbuy.api.store.StoreAction;
 import com.saicone.pixelbuy.api.store.StoreClient;
-import com.saicone.pixelbuy.util.OptionalType;
+import com.saicone.types.Types;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
@@ -14,9 +14,9 @@ public class CommandAction extends StoreAction {
 
     public static final Builder<CommandAction> BUILDER = new Builder<CommandAction>("(?i)((run|execute)-?)?(multi(ples)?-?)?(command|cmd)s?")
             .accept((id, config) -> {
-                final List<String> commands = config.getRegex("(?i)(value|command|cmd)s?").asList(OptionalType::asString);
-                final boolean console = config.getRegex("(?i)console(-?sender)?").asBoolean(true);
-                final boolean multiple = id.toLowerCase().contains("multi") || config.getRegex("(?i)multiples?").asBoolean(false);
+                final List<String> commands = config.getRegex("(?i)(value|command|cmd)s?").asList(Types.STRING);
+                final boolean console = config.getRegex("(?i)console(-?sender)?").asBooleanOrElse(true);
+                final boolean multiple = id.toLowerCase().contains("multi") || config.getRegex("(?i)multiples?").asBooleanOrElse(false);
                 return new CommandAction(commands, console, multiple);
             });
 

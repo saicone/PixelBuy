@@ -1,6 +1,7 @@
 package com.saicone.pixelbuy.module.data.client;
 
 import com.google.common.reflect.TypeToken;
+import com.google.gson.Gson;
 import com.saicone.ezlib.EzlibLoader;
 import com.saicone.pixelbuy.PixelBuy;
 import com.saicone.pixelbuy.api.store.StoreOrder;
@@ -10,8 +11,8 @@ import com.saicone.pixelbuy.module.data.sql.SqlSchema;
 import com.saicone.pixelbuy.module.data.sql.SqlType;
 import com.saicone.pixelbuy.module.settings.BukkitSettings;
 import com.saicone.pixelbuy.module.settings.SettingsFile;
-import com.saicone.pixelbuy.util.OptionalType;
 import com.saicone.pixelbuy.util.Strings;
+import com.saicone.types.Types;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.jetbrains.annotations.NotNull;
@@ -43,6 +44,8 @@ public class HikariDatabase implements DataClient {
     private static final String ORDERS_TABLE = "{prefix}orders";
     private static final Type ITEM_TYPE = new TypeToken<Map<String, Set<StoreOrder.Item>>>() {}.getType();
 
+    private static final Gson GSON = new Gson();
+
     private SqlType type;
     private String prefix;
     private HikariConfig hikariConfig;
@@ -51,10 +54,10 @@ public class HikariDatabase implements DataClient {
     @Override
     public void onLoad(@NotNull BukkitSettings config) {
         this.type = null;
-        final String type = config.getIgnoreCase("type").asString("mysql");
+        final String type = config.getIgnoreCase("type").asStringOrElse("mysql");
         this.type = SqlType.of(type, null);
 
-        this.prefix = config.getRegex("(?i)(tables?-?)?prefix").asString("pixelbuy_");
+        this.prefix = config.getRegex("(?i)(tables?-?)?prefix").asStringOrElse("pixelbuy_");
 
         if (this.type == null) {
             PixelBuy.log(1, "Cannot initialize SQL database, the sql type '" + type + "' doesn't exists");
@@ -81,16 +84,16 @@ public class HikariDatabase implements DataClient {
         this.hikariConfig.setDriverClassName(this.type.getDriver());
 
         if (this.type.isExternal()) {
-            final String host = config.getIgnoreCase("host").asString("localhost");
-            final int port = config.getIgnoreCase("port").asInt(3306);
-            final String database = config.getRegex("(?i)(db|database)(-?name)?").asString("database");
-            final String[] flags = config.getRegex("(?i)flags?|propert(y|ies)").asList(OptionalType::asString).toArray(new String[0]);
+            final String host = config.getIgnoreCase("host").asStringOrElse("localhost");
+            final int port = config.getIgnoreCase("port").asIntegerOrElse(3306);
+            final String database = config.getRegex("(?i)(db|database)(-?name)?").asStringOrElse("database");
+            final String[] flags = config.getRegex("(?i)flags?|propert(y|ies)").asArray(Types.STRING);
 
             this.hikariConfig.setJdbcUrl(this.type.getUrl(host, port, database, flags));
-            this.hikariConfig.setUsername(config.getRegex("(?i)user(-?name)?").asString("root"));
-            this.hikariConfig.setPassword(config.getIgnoreCase("password").asString("password"));
+            this.hikariConfig.setUsername(config.getRegex("(?i)user(-?name)?").asStringOrElse("root"));
+            this.hikariConfig.setPassword(config.getIgnoreCase("password").asStringOrElse("password"));
         } else {
-            final String path = config.getIgnoreCase("path").asString("plugins/PixelBuy/database/" + this.type.name().toLowerCase());
+            final String path = config.getIgnoreCase("path").asStringOrElse("plugins/PixelBuy/database/" + this.type.name().toLowerCase());
             final File file = SettingsFile.getFile(path);
             if (path.contains("/") && !file.getParentFile().exists()) {
                 file.getParentFile().mkdirs();
@@ -282,7 +285,7 @@ public class HikariDatabase implements DataClient {
         final String items = result.getString("items");
         if (items != null) {
             if (items.startsWith("{")) {
-                final Map<String, Set<StoreOrder.Item>> map = OptionalType.GSON.fromJson(items, ITEM_TYPE);
+                final Map<String, Set<StoreOrder.Item>> map = GSON.fromJson(items, ITEM_TYPE);
                 for (var entry : map.entrySet()) {
                     for (StoreOrder.Item item : entry.getValue()) {
                         order.addItem(entry.getKey(), item);
@@ -415,7 +418,7 @@ public class HikariDatabase implements DataClient {
         }
         stmt.setString(start + 1, joiner.toString());
         stmt.setString(start + 2, order.getExecution().name());
-        stmt.setString(start + 3, OptionalType.GSON.toJson(order.getAllItems()));
+        stmt.setString(start + 3, GSON.toJson(order.getAllItems()));
     }
 
     @Override

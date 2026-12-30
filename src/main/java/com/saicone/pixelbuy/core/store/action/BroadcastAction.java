@@ -3,7 +3,7 @@ package com.saicone.pixelbuy.core.store.action;
 import com.saicone.pixelbuy.api.store.StoreClient;
 import com.saicone.pixelbuy.module.hook.Placeholders;
 import com.saicone.pixelbuy.util.MStrings;
-import com.saicone.pixelbuy.util.OptionalType;
+import com.saicone.types.AnyObject;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -15,18 +15,18 @@ public class BroadcastAction extends MessageAction {
     public static final Builder<BroadcastAction> BUILDER = new Builder<BroadcastAction>("(?i)broadcast(-?messages?)?")
             .accept(config -> {
                 final List<String> message = config.getRegex("(?i)(value|msg|message)s?").asList(type -> {
-                    final String s = type.asString();
+                    final String s = type.toString();
                     return s == null ? null : MStrings.color(s);
                 });
-                final OptionalType width = config.getRegex("(?i)center(ed)?(-?text)?|chat-?width");
+                final AnyObject<Object> width = config.getRegex("(?i)center(ed)?(-?text)?|chat-?width");
                 final int center;
                 if (width.getValue() instanceof Boolean) {
                     center = (Boolean) width.getValue() ? 0 : -1;
                 } else {
-                    center = width.asInt(-1);
+                    center = width.asIntegerOrElse(-1);
                 }
-                final boolean colored = config.getRegex("(?i)color(ed)?(-?after)?").asBoolean(false);
-                final boolean viewerParsable = config.getRegex("(?i)(viewer-?)?parse(able)?").asBoolean(false);
+                final boolean colored = config.getRegex("(?i)color(ed)?(-?after)?").asBooleanOrElse(false);
+                final boolean viewerParsable = config.getRegex("(?i)(viewer-?)?parse(able)?").asBooleanOrElse(false);
                 return new BroadcastAction(message, center, colored, viewerParsable);
             });
 

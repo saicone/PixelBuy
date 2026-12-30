@@ -8,8 +8,8 @@ import com.saicone.pixelbuy.api.store.StoreOrder;
 import com.saicone.pixelbuy.core.store.action.ItemAction;
 import com.saicone.pixelbuy.module.settings.BukkitSettings;
 import com.saicone.pixelbuy.module.settings.SettingsItem;
-import com.saicone.pixelbuy.util.OptionalType;
 import com.saicone.pixelbuy.util.Strings;
+import com.saicone.types.Types;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
@@ -17,7 +17,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,7 +54,7 @@ public class StoreItem {
             for (String key : product.getKeys(false)) {
                 this.product.put(key, product.get(key));
             }
-            this.price = config.getIgnoreCase("price").asFloat(0.0f);
+            this.price = config.getIgnoreCase("price").asFloatOrElse(0.0f);
         } else {
             // backwards compatibility
             final ConfigurationSection price = config.getConfigurationSection(settings -> settings.getIgnoreCase("price"));
@@ -68,11 +67,11 @@ public class StoreItem {
                     }
                 }
             } else {
-                this.price = config.getIgnoreCase("price").asFloat(0.0f);
+                this.price = config.getIgnoreCase("price").asFloatOrElse(0.0f);
             }
         }
-        this.categories = config.getRegex("(?i)categor(y|ies)").asCollection(new HashSet<>(), OptionalType::asString);
-        final SettingsItem displayItem = config.getItem(settings -> settings.getRegex("(?i)display(-?item)?"));
+        this.categories = config.getRegex("(?i)categor(y|ies)").asSet(Types.STRING);
+        final SettingsItem displayItem = SettingsItem.of(config.getRegex("(?i)display(-?item)?"));
         if (displayItem == null) {
             this.display = null;
         } else {
@@ -91,10 +90,10 @@ public class StoreItem {
                 this.display = item.build();
             }
         }
-        this.online = config.getIgnoreCase("options", "online").asBoolean(false);
-        this.alwaysRun = config.getIgnoreCase("options", "alwaysrun").asBoolean(false);
-        this.alwaysSave = config.getIgnoreCase("options", "alwayssave").asBoolean(true);
-        this.append = config.getIgnoreCase("options", "append").asCollection(new HashSet<>(), OptionalType::asString);
+        this.online = config.getIgnoreCase("options", "online").asBooleanOrElse(false);
+        this.alwaysRun = config.getIgnoreCase("options", "alwaysrun").asBooleanOrElse(false);
+        this.alwaysSave = config.getIgnoreCase("options", "alwayssave").asBooleanOrElse(true);
+        this.append = config.getIgnoreCase("options", "append").asSet(Types.STRING);
         this.onBuy = PixelBuyAPI.buildActions(config.getIgnoreCase("onBuy").getValue());
         this.onRecover = PixelBuyAPI.buildActions(config.getIgnoreCase("onRecover").getValue());
         if (this.onRecover.isEmpty()) {

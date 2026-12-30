@@ -42,7 +42,7 @@ public class Lang extends LangLoader {
 
     @Override
     public void load(@NotNull File langFolder) {
-        logLevel = PixelBuy.settings().getIgnoreCase("plugin", "loglevel").asInt(3);
+        logLevel = PixelBuy.settings().getIgnoreCase("plugin", "loglevel").asIntegerOrElse(3);
         if (languageAliases != null) {
             languageAliases.clear();
         } else {
@@ -61,8 +61,8 @@ public class Lang extends LangLoader {
                 }
             }
         }
-        pluginLanguage = PixelBuy.settings().getIgnoreCase("plugin", "language").asString("en_US");
-        defaultLanguage = PixelBuy.settings().getIgnoreCase("lang", "default").asString("en_US");
+        pluginLanguage = PixelBuy.settings().getIgnoreCase("plugin", "language").asStringOrElse("en_US");
+        defaultLanguage = PixelBuy.settings().getIgnoreCase("lang", "default").asStringOrElse("en_US");
         super.load(langFolder);
     }
 

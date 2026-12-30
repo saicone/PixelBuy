@@ -3,7 +3,7 @@ package com.saicone.pixelbuy.core.store.action;
 import com.saicone.pixelbuy.api.store.StoreAction;
 import com.saicone.pixelbuy.api.store.StoreClient;
 import com.saicone.pixelbuy.util.MStrings;
-import com.saicone.pixelbuy.util.OptionalType;
+import com.saicone.types.AnyObject;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -15,17 +15,17 @@ public class MessageAction extends StoreAction {
     public static final Builder<MessageAction> BUILDER = new Builder<MessageAction>("(?i)(send-?)?messages?")
             .accept(config -> {
                 final List<String> message = config.getRegex("(?i)(value|msg|message)s?").asList(type -> {
-                    final String s = type.asString();
+                    final String s = type.toString();
                     return s == null ? null : MStrings.color(s);
                 });
-                final OptionalType width = config.getRegex("(?i)center(ed)?(-?text)?|chat-?width");
+                final AnyObject<Object> width = config.getRegex("(?i)center(ed)?(-?text)?|chat-?width");
                 final int center;
                 if (width.getValue() instanceof Boolean) {
                     center = (Boolean) width.getValue() ? 0 : -1;
                 } else {
-                    center = width.asInt(-1);
+                    center = width.asIntegerOrElse(-1);
                 }
-                final boolean colored = config.getRegex("(?i)color(ed)?(-?after)?").asBoolean(false);
+                final boolean colored = config.getRegex("(?i)color(ed)?(-?after)?").asBooleanOrElse(false);
                 return new MessageAction(message, center, colored);
             });
 

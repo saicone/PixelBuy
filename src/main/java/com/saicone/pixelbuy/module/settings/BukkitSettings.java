@@ -1,6 +1,31 @@
+/*
+ * MIT License.
+ *
+ * Copyright (c) 2024-2026 Rubenicos
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 package com.saicone.pixelbuy.module.settings;
 
-import com.saicone.pixelbuy.util.OptionalType;
+import com.saicone.types.AnyIterable;
+import com.saicone.types.AnyObject;
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
@@ -11,18 +36,22 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.File;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public class BukkitSettings extends YamlConfiguration {
 
@@ -56,6 +85,14 @@ public class BukkitSettings extends YamlConfiguration {
             final BukkitSettings settings = new BukkitSettings();
             settings.set((Map<?, ?>) object);
             return settings;
+        } else if (object instanceof File) {
+            final BukkitSettings settings = new BukkitSettings();
+            try {
+                settings.load((File) object);
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+            return settings;
         } else {
             throw new IllegalArgumentException("The object type '" + object.getClass().getName() + "' cannot be converted to BukkitSettings instance");
         }
@@ -70,6 +107,16 @@ public class BukkitSettings extends YamlConfiguration {
     }
 
     @NotNull
+    @SuppressWarnings("unchecked")
+    Map<String, ?> internal() {
+        try {
+            return (Map<String, ?>) MAP.invoke(getMemorySection());
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    @NotNull
     public ConfigurationSection getDelegate() {
         return delegate;
     }
@@ -78,6 +125,20 @@ public class BukkitSettings extends YamlConfiguration {
     @Override
     public Set<String> getKeys(boolean deep) {
         return delegate == null ? super.getKeys(deep) : delegate.getKeys(deep);
+    }
+
+    @NotNull
+    public Set<String> getKeys(@NotNull Predicate<String> cut) {
+        return getKeys(true).stream().map(path -> {
+            final StringJoiner joiner = new StringJoiner(".");
+            for (String key : path.split("\\.")) {
+                joiner.add(key);
+                if (cut.test(key)) {
+                    break;
+                }
+            }
+            return joiner.toString();
+        }).collect(Collectors.toSet());
     }
 
     @NotNull
@@ -133,20 +194,15 @@ public class BukkitSettings extends YamlConfiguration {
     @Nullable
     public Object get(@NotNull Function<BukkitSettings, Object> getter) {
         final Object object = getter.apply(this);
-        return object instanceof OptionalType ? ((OptionalType) object).getValue() : object;
+        return object instanceof AnyObject<?> ? ((AnyObject<?>) object).getValue() : object;
     }
 
     @Nullable
-    @SuppressWarnings("unchecked")
     protected Object getIf(@NotNull Predicate<String> condition) {
-        try {
-            for (var entry : ((Map<String, ?>) MAP.invoke(getMemorySection())).entrySet()) {
-                if (condition.test(entry.getKey())) {
-                    return get(entry.getKey());
-                }
+        for (var entry : internal().entrySet()) {
+            if (condition.test(entry.getKey())) {
+                return get(entry.getKey());
             }
-        } catch (Throwable t) {
-            t.printStackTrace();
         }
         return null;
     }
@@ -189,6 +245,47 @@ public class BukkitSettings extends YamlConfiguration {
             for (var entry : ((Map<String, ?>) MAP.invoke(section)).entrySet()) {
                 if (condition.test(entry.getKey(), type)) {
                     return section.get(entry.getKey());
+                }
+            }
+        } catch (Throwable t) {
+            t.printStackTrace();
+        }
+        return null;
+    }
+
+    @NotNull
+    protected <T> Map.Entry<String[], Object> getEntryIf(@NotNull Function<String, T> keyConversion, @NotNull BiPredicate<String, T> condition, @NotNull String... path) {
+        final List<String> list = new ArrayList<>();
+        Map.Entry<String, Object> entry = new AbstractMap.SimpleEntry<>(null, getMemorySection());
+        for (String key : path) {
+            if (entry != null) {
+                if (entry.getKey() != null) {
+                    list.add(entry.getKey());
+                }
+                if (entry.getValue() instanceof MemorySection) {
+                    entry = getEntryIfType((MemorySection) entry.getValue(), condition, keyConversion.apply(key));
+                    continue;
+                }
+            }
+            return new AbstractMap.SimpleEntry<>(list.toArray(new String[0]), null);
+        }
+        if (entry == null) {
+            return new AbstractMap.SimpleEntry<>(list.toArray(new String[0]), null);
+        }
+        if (entry.getKey() != null) {
+            list.add(entry.getKey());
+        }
+        return new AbstractMap.SimpleEntry<>(list.toArray(new String[0]), entry.getValue());
+    }
+
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private static <T> Map.Entry<String, Object> getEntryIfType(@NotNull MemorySection section, @NotNull BiPredicate<String, T> condition, @NotNull T type) {
+        try {
+            for (var entry : ((Map<String, ?>) MAP.invoke(section)).entrySet()) {
+                final String key = entry.getKey();
+                if (condition.test(key, type)) {
+                    return new AbstractMap.SimpleEntry<>(key, section.get(key));
                 }
             }
         } catch (Throwable t) {
@@ -242,44 +339,39 @@ public class BukkitSettings extends YamlConfiguration {
     }
 
     @NotNull
-    public OptionalType getAny(@NotNull String key) {
-        return OptionalType.of(get(key));
+    public AnyObject<Object> getAny(@NotNull String key) {
+        return AnyObject.of(get(key));
     }
 
     @NotNull
-    public OptionalType getAny(@NotNull String... path) {
-        return OptionalType.of(get(path));
+    public AnyObject<Object> getAny(@NotNull String... path) {
+        return AnyObject.of(get(path));
     }
 
     @NotNull
-    public OptionalType getIgnoreCase(@NotNull String key) {
-        return OptionalType.of(getIf(s -> s.equalsIgnoreCase(key)));
+    public AnyObject<Object> getIgnoreCase(@NotNull String key) {
+        return AnyObject.of(getIf(s -> s.equalsIgnoreCase(key)));
     }
 
     @NotNull
-    public OptionalType getIgnoreCase(@NotNull String... path) {
-        return OptionalType.of(getIf(String::equalsIgnoreCase, path));
+    public AnyObject<Object> getIgnoreCase(@NotNull String... path) {
+        return AnyObject.of(getIf(String::equalsIgnoreCase, path));
     }
 
     @NotNull
-    public OptionalType getRegex(@NotNull @Language("RegExp") String regex) {
+    public AnyObject<Object> getRegex(@NotNull @Language("RegExp") String regex) {
         final Pattern pattern = Pattern.compile(regex);
-        return OptionalType.of(getIf(s -> pattern.matcher(s).matches()));
+        return AnyObject.of(getIf(s -> pattern.matcher(s).matches()));
     }
 
     @NotNull
-    public OptionalType getRegex(@NotNull @Language("RegExp") String... regexPath) {
-        return OptionalType.of(getIf(Pattern::compile, (s, pattern) -> pattern.matcher(s).matches(), regexPath));
+    public AnyObject<Object> getRegex(@NotNull @Language("RegExp") String... regexPath) {
+        return AnyObject.of(getIf(Pattern::compile, (s, pattern) -> pattern.matcher(s).matches(), regexPath));
     }
 
-    @Nullable
-    public SettingsItem getItem(@NotNull String path) {
-        return getConfigurationSection(path, SettingsItem::of);
-    }
-
-    @Nullable
-    public SettingsItem getItem(@NotNull Function<BukkitSettings, Object> getter) {
-        return getConfigurationSection(getter, SettingsItem::of);
+    @NotNull
+    public Map.Entry<String[], Object> getRegexEntry(@NotNull @Language("RegExp") String... regexPath) {
+        return getEntryIf(Pattern::compile, (s, pattern) -> pattern.matcher(s).matches(), regexPath);
     }
 
     public void set(@NotNull ConfigurationSection section) {
@@ -354,8 +446,8 @@ public class BukkitSettings extends YamlConfiguration {
                     if (value instanceof ConfigurationSection) {
                         merge((ConfigurationSection) value, (ConfigurationSection) currentValue);
                     }
-                } else if (currentValue instanceof List) {
-                    for (Object o : OptionalType.of(value)) {
+                } else if (value != null && currentValue instanceof List) {
+                    for (Object o : AnyIterable.of(value)) {
                         try {
                             ((List<Object>) currentValue).add(o);
                         } catch (Throwable ignored) { }
@@ -405,7 +497,7 @@ public class BukkitSettings extends YamlConfiguration {
         } else if (object instanceof Iterable) {
             final List<Object> list = new ArrayList<>();
             int i = 0;
-            for (Object o : OptionalType.of(object)) {
+            for (Object o : AnyIterable.of(object)) {
                 list.add(parse(path + "[" + i + "]", o, function));
                 i++;
             }

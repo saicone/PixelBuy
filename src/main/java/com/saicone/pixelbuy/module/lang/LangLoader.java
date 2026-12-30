@@ -1,8 +1,8 @@
 package com.saicone.pixelbuy.module.lang;
 
 import com.saicone.pixelbuy.util.MStrings;
-import com.saicone.pixelbuy.util.OptionalType;
 import com.saicone.pixelbuy.util.Strings;
+import com.saicone.types.Types;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -116,10 +116,7 @@ public abstract class LangLoader implements Listener {
 
     @Nullable
     protected List<String> loadDisplay(@Nullable Object object) {
-        return object == null ? null : OptionalType.of(object).asList(type -> {
-            final String s = type.asString();
-            return s == null ? null : MStrings.color(s);
-        });
+        return object == null ? null : Types.STRING.list().parseOrThrow(object).stream().map(MStrings::color).collect(Collectors.toList());
     }
 
     private void computePaths() {

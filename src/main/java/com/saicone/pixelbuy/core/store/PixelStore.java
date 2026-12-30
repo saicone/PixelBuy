@@ -51,8 +51,8 @@ public class PixelStore {
 
     public void onLoad() {
         config.loadFrom(PixelBuy.get().getDataFolder(), true);
-        name = config.getIgnoreCase("display", "name").asString("");
-        group = config.getIgnoreCase("options", "group").asString("global");
+        name = config.getIgnoreCase("display", "name").asStringOrElse("");
+        group = config.getIgnoreCase("options", "group").asStringOrElse("global");
         categories.clear();
         loadCategories(config.getRegex("(?i)categor(y|ies)").getValue());
         loadSupervisors();
@@ -95,7 +95,7 @@ public class PixelStore {
     }
 
     public void loadSupervisors() {
-        final BukkitSettings section = BukkitSettings.of(config.getRegex("(?i)supervisors?").or(null));
+        final BukkitSettings section = BukkitSettings.of(config.getRegex("(?i)supervisors?").getValue());
         if (section == null) {
             for (var entry : supervisors.entrySet()) {
                 entry.getValue().onClose();
@@ -135,7 +135,7 @@ public class PixelStore {
             }
 
             final WebType type = WebType.of(config.getIgnoreCase("type").asString());
-            final WebSupervisor supervisor = type.newSupervisor(key, config.getIgnoreCase("group").asString(group));
+            final WebSupervisor supervisor = type.newSupervisor(key, config.getIgnoreCase("group").asStringOrElse(group));
             if (supervisor == null) {
                 PixelBuy.log(2, "Unknown web type for '" + key + "' supervisor");
                 continue;

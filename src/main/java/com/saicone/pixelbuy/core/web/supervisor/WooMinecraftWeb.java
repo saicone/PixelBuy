@@ -90,7 +90,7 @@ public class WooMinecraftWeb extends WebSupervisor {
             return;
         }
 
-        String serverUrl = config.getRegex("(?i)format", "(?i)server(-?url)?").asString(WOO_MINECRAFT_SERVER);
+        String serverUrl = config.getRegex("(?i)format", "(?i)server(-?url)?").asStringOrElse(WOO_MINECRAFT_SERVER);
         serverUrl = serverUrl.replace(URL, url);
         final String password = addSecret(config.getRegex("(?i)(api-?)?key").asString());
         if (password != null) {
@@ -106,8 +106,8 @@ public class WooMinecraftWeb extends WebSupervisor {
             this.orderConnection = null;
             this.productConnection = null;
         } else {
-            final String orderUrl = config.getRegex("(?i)format", "(?i)order(-?url)?").asString(WOO_COMMERCE_ORDER).replace(URL, url);
-            final String productUrl = config.getRegex("(?i)format", "(?i)product(-?url)?").asString(WOO_COMMERCE_PRODUCT).replace(URL, url);
+            final String orderUrl = config.getRegex("(?i)format", "(?i)order(-?url)?").asStringOrElse(WOO_COMMERCE_ORDER).replace(URL, url);
+            final String productUrl = config.getRegex("(?i)format", "(?i)product(-?url)?").asStringOrElse(WOO_COMMERCE_PRODUCT).replace(URL, url);
 
             switch (RestConnection.Type.of(config.getRegex("(?i)woocommerce", "(?i)auth(entication)?(-?(method|type)?)").asString()).orElse(RestConnection.Type.PARAMS)) {
                 case PARAMS:
@@ -131,7 +131,7 @@ public class WooMinecraftWeb extends WebSupervisor {
             this.productConnection.cache(5, TimeUnit.MINUTES);
         }
 
-        this.taskDelay = config.getRegex("(?i)((delay|check(er)?)-?)?(time|interval|seconds?)").asInt(7) * 20;
+        this.taskDelay = config.getRegex("(?i)((delay|check(er)?)-?)?(time|interval|seconds?)").asIntegerOrElse(7) * 20;
     }
 
     @Override

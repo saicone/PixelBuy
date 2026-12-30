@@ -3,7 +3,6 @@ package com.saicone.pixelbuy.core.store;
 import com.saicone.pixelbuy.PixelBuy;
 import com.saicone.pixelbuy.core.web.WebSupervisor;
 import com.saicone.pixelbuy.module.settings.BukkitSettings;
-import com.saicone.pixelbuy.util.OptionalType;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -27,16 +26,16 @@ public class WebValue<T, E> {
     }
 
     @NotNull
-    public static <T, E> WebValue<T, E> of(@Nullable Object object, Function<OptionalType, T> tFunction, @NotNull Function<OptionalType, E> eFunction, BiFunction<WebSupervisor, E, T> function) {
+    public static <T, E> WebValue<T, E> of(@Nullable Object object, Function<Object, T> tFunction, @NotNull Function<Object, E> eFunction, BiFunction<WebSupervisor, E, T> function) {
         if (object instanceof ConfigurationSection) {
             final ConfigurationSection section = (ConfigurationSection) object;
-            final T defaultValue = tFunction.apply(OptionalType.of(((ConfigurationSection) object).get("default")));
+            final T defaultValue = tFunction.apply(section.get("default"));
             final Map<String, E> providers = new HashMap<>();
             for (String key : section.getKeys(false)) {
                 if (key.equals("default")) {
                     continue;
                 }
-                final E e = eFunction.apply(OptionalType.of(section.get(key)));
+                final E e = eFunction.apply(section.get(key));
                 if (e != null) {
                     providers.put(key, e);
                 }
@@ -48,7 +47,7 @@ public class WebValue<T, E> {
         } else if (object instanceof Map) {
             return of(BukkitSettings.of(object), tFunction, eFunction, function);
         } else {
-            return of(tFunction.apply(OptionalType.of(object)));
+            return of(tFunction.apply(object));
         }
     }
 

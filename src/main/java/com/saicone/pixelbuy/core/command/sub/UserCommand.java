@@ -7,8 +7,8 @@ import com.saicone.pixelbuy.core.Lang;
 import com.saicone.pixelbuy.core.command.PixelCommand;
 import com.saicone.pixelbuy.module.hook.PlayerProvider;
 import com.saicone.pixelbuy.util.MStrings;
-import com.saicone.pixelbuy.util.OptionalType;
 import com.saicone.pixelbuy.util.Strings;
+import com.saicone.types.Types;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
@@ -89,7 +89,7 @@ public class UserCommand extends PixelCommand {
     public void info(@NotNull CommandSender sender, @NotNull String[] cmd, @NotNull String[] args) {
         getUserAsync(sender, cmd[cmd.length - 2], (user) -> {
             final boolean numArg = args.length > 0 && Strings.isNumber(args[0]);
-            final int page = numArg ? OptionalType.of(args[0]).asInt(-1) : 1;
+            final int page = numArg ? Types.INTEGER.parseOrElse(args[0], -1) : 1;
             if (page < 1) {
                 getSubCommand("info").sendUsage(sender, cmd, args);
                 return;

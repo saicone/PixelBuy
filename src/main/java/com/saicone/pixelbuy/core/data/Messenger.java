@@ -67,8 +67,8 @@ public class Messenger extends AbstractMessenger {
     public void onLoad() {
         setExecutor(PixelBuy.get());
         close();
-        if (PixelBuy.settings().getIgnoreCase("messenger", "enabled").asBoolean(false)) {
-            final String channel = PixelBuy.settings().getIgnoreCase("messenger", "channel").asString("pixelbuy:main");
+        if (PixelBuy.settings().getIgnoreCase("messenger", "enabled").asBooleanOrElse(false)) {
+            final String channel = PixelBuy.settings().getIgnoreCase("messenger", "channel").asStringOrElse("pixelbuy:main");
             if (!channel.equals(this.channel)) {
                 clear();
                 setBroker(null);
@@ -102,7 +102,7 @@ public class Messenger extends AbstractMessenger {
 
     @Override
     protected @NotNull Broker loadBroker() {
-        String type = PixelBuy.settings().getIgnoreCase("messenger", "type").asString("AUTO");
+        String type = PixelBuy.settings().getIgnoreCase("messenger", "type").asStringOrElse("AUTO");
         final String finalType;
         if (type.equalsIgnoreCase("AUTO")) {
             if (!"amqp://guest:guest@localhost:5672/%2F".equals(PixelBuy.settings().getIgnoreCase("messenger", "rabbitmq", "url").asString())
@@ -153,11 +153,11 @@ public class Messenger extends AbstractMessenger {
         Objects.requireNonNull(config, "Cannot find Redis configuration");
         final String url = config.getIgnoreCase("url").asString();
         if (url == null) {
-            final String host = config.getIgnoreCase("host").asString("localhost");
-            final int port = config.getIgnoreCase("port").asInt(6379);
-            final String password = config.getIgnoreCase("password").asString("password");
-            final int database = config.getIgnoreCase("database").asInt(0);
-            final boolean ssl = config.getIgnoreCase("ssl").asBoolean(false);
+            final String host = config.getIgnoreCase("host").asStringOrElse("localhost");
+            final int port = config.getIgnoreCase("port").asIntegerOrElse(6379);
+            final String password = config.getIgnoreCase("password").asStringOrElse("password");
+            final int database = config.getIgnoreCase("database").asIntegerOrElse(0);
+            final boolean ssl = config.getIgnoreCase("ssl").asBooleanOrElse(false);
             return JedisBroker.simple(host + ":" + port, password, database, ssl);
         } else {
             return new JedisBroker(RedisClient.create(url));
@@ -167,14 +167,14 @@ public class Messenger extends AbstractMessenger {
     @NotNull
     private Broker loadRabbitMQBroker(@Nullable BukkitSettings config) {
         Objects.requireNonNull(config, "Cannot find RabbitMQ configuration");
-        final String exchange = config.getIgnoreCase("exchange").asString("pixelbuy");
+        final String exchange = config.getIgnoreCase("exchange").asStringOrElse("pixelbuy");
         final String url = config.getIgnoreCase("url").asString();
         if (url == null) {
-            final String host = config.getIgnoreCase("host").asString("localhost");
-            final int port = config.getIgnoreCase("port").asInt(6379);
-            final String username = config.getIgnoreCase("username").asString("guest");
-            final String password = config.getIgnoreCase("password").asString("guest");
-            final String virtualHost = config.getIgnoreCase("virtualhost").asString("%2F");
+            final String host = config.getIgnoreCase("host").asStringOrElse("localhost");
+            final int port = config.getIgnoreCase("port").asIntegerOrElse(6379);
+            final String username = config.getIgnoreCase("username").asStringOrElse("guest");
+            final String password = config.getIgnoreCase("password").asStringOrElse("guest");
+            final String virtualHost = config.getIgnoreCase("virtualhost").asStringOrElse("%2F");
             return RabbitMQBroker.of(host, port, username, password, virtualHost, exchange);
         } else {
             return RabbitMQBroker.of(url, exchange);

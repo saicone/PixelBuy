@@ -28,7 +28,7 @@ import java.util.function.Function;
 
 public class SettingsItem extends BukkitSettings {
 
-    @NotNull
+    @Nullable
     public static SettingsItem of(@Nullable Object object) {
         if (object instanceof ConfigurationSection) {
             return new SettingsItem((ConfigurationSection) object);
@@ -37,7 +37,7 @@ public class SettingsItem extends BukkitSettings {
             settings.set((Map<?, ?>) object);
             return settings;
         }
-        return new SettingsItem();
+        return null;
     }
 
     public SettingsItem() {
@@ -53,7 +53,7 @@ public class SettingsItem extends BukkitSettings {
         final Object object = get(settings -> settings.getIgnoreCase("material"));
         if (object instanceof ConfigurationSection) {
             final BukkitSettings material = BukkitSettings.of(object);
-            return material.getRegex("(?i)provider|plugin|custom|from").asString("minecraft");
+            return material.getRegex("(?i)provider|plugin|custom|from").asStringOrElse("minecraft");
         } else if (object instanceof String) {
             final int index = ((String) object).indexOf(':');
             if (index > 0) {
@@ -224,7 +224,7 @@ public class SettingsItem extends BukkitSettings {
                             final int index = Integer.parseInt(key) - 1;
                             if (index >= 0 && index < lore.size()) {
                                 final List<String> lines = appendLore.getAny(key).asList(type -> {
-                                    final String s = type.asString();
+                                    final String s = type.toString();
                                     return s == null ? null : MStrings.color(s);
                                 });
                                 lore.addAll(index, lines);
@@ -238,7 +238,7 @@ public class SettingsItem extends BukkitSettings {
                 }
 
                 final List<String> loreBefore = appendLore.getIgnoreCase("before").asList(type -> {
-                    final String s = type.asString();
+                    final String s = type.toString();
                     return s == null ? null : MStrings.color(s);
                 });
                 if (!loreBefore.isEmpty()) {
@@ -246,7 +246,7 @@ public class SettingsItem extends BukkitSettings {
                 }
 
                 final List<String> loreAfter = appendLore.getIgnoreCase("after").asList(type -> {
-                    final String s = type.asString();
+                    final String s = type.toString();
                     return s == null ? null : MStrings.color(s);
                 });
                 if (!loreAfter.isEmpty()) {

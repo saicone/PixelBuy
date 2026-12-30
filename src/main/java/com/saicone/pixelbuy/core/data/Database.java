@@ -59,11 +59,11 @@ public class Database implements Listener {
     }
 
     public void onLoad() {
-        userLoadAll = PixelBuy.settings().getIgnoreCase("database", "user", "loadall").asBoolean(true);
-        topLimit = PixelBuy.settings().getIgnoreCase("database", "top", "limit").asLong(-1L);
-        topTime = PixelBuy.settings().getIgnoreCase("database", "top", "time").asLong(6000L);
+        userLoadAll = PixelBuy.settings().getIgnoreCase("database", "user", "loadall").asBooleanOrElse(true);
+        topLimit = PixelBuy.settings().getIgnoreCase("database", "top", "limit").asLongOrElse(-1L);
+        topTime = PixelBuy.settings().getIgnoreCase("database", "top", "time").asLongOrElse(6000L);
 
-        final String type = PixelBuy.settings().getIgnoreCase("database", "type").asString("SQL");
+        final String type = PixelBuy.settings().getIgnoreCase("database", "type").asStringOrElse("SQL");
         if (!type.equalsIgnoreCase("SQL")) {
             PixelBuy.log(1, "The database type '" + type + "' doesn't exist");
             return;

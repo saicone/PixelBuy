@@ -63,11 +63,11 @@ public class PixelBuyWeb extends WebSupervisor {
         }
 
         final String base = url.replaceAll("/+$", "");
-        final String serverUrl = config.getRegex("(?i)format", "(?i)server(-?url)?").asString(SERVER_FORMAT).replace(URL, base).replace(KEY, getGroup());
-        final String orderUrl = config.getRegex("(?i)format", "(?i)order(-?url)?").asString(ORDER_FORMAT).replace(URL, base);
+        final String serverUrl = config.getRegex("(?i)format", "(?i)server(-?url)?").asStringOrElse(SERVER_FORMAT).replace(URL, base).replace(KEY, getGroup());
+        final String orderUrl = config.getRegex("(?i)format", "(?i)order(-?url)?").asStringOrElse(ORDER_FORMAT).replace(URL, base);
 
-        final String property = config.getRegex("(?i)rest(-?api)?", "(?i)property").asString(PROPERTY);
-        final String secret = addSecret(config.getRegex("(?i)rest(-?api)?", "(?i)secret(-?key)?").asString(""));
+        final String property = config.getRegex("(?i)rest(-?api)?", "(?i)property").asStringOrElse(PROPERTY);
+        final String secret = addSecret(config.getRegex("(?i)rest(-?api)?", "(?i)secret(-?key)?").asStringOrElse(""));
         if (secret.isBlank()) {
             this.serverConnection = null;
             this.orderConnection = null;
@@ -92,7 +92,7 @@ public class PixelBuyWeb extends WebSupervisor {
             }
         }
 
-        String taskDelay = config.getRegex("(?i)rest(-?api)?", "(?i)((delay|check(er)?)-?)?(time|interval|seconds?)").asString("30");
+        String taskDelay = config.getRegex("(?i)rest(-?api)?", "(?i)((delay|check(er)?)-?)?(time|interval|seconds?)").asStringOrElse("30");
         if (taskDelay.equalsIgnoreCase("DETECT")) {
             this.detectDelay = true;
             taskDelay = "10"; // 10 seconds warmup
